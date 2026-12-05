@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CompressX</title>
+  <meta name="description" content="Compress files in your browser and transfer them end-to-end encrypted.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M10 10l12 12M22 10L10 22' stroke='%23fff' stroke-width='3' stroke-linecap='round'/></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Compress<span>X</span></a>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" aria-selected="true" data-view="compress">Compress</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="transfer">Transfer</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="about">About</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Compress / decompress -->
+    <section class="view active" id="view-compress" role="tabpanel">
+      <h1>Make files smaller.</h1>
+      <p class="lead">Everything runs in your browser. Drop any file, image or video to compress it, or drop a <code>.cx</code> file to restore it.</p>
+
+      <label class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file to compress or restore">
+        <input type="file" id="file-input" hidden>
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        </span>
+        <span class="drop-title">Drop a file here</span>
+        <span class="drop-sub">or click to choose</span>
+      </label>
+
+      <div class="options" id="options">
+        <span class="opt-label">Effort</span>
+        <div class="seg" role="radiogroup" aria-label="Compression effort">
+          <button role="radio" data-level="fast">Fast</button>
+          <button role="radio" data-level="balanced" class="on" aria-checked="true">Balanced</button>
+          <button role="radio" data-level="max">Max</button>
+        </div>
+      </div>
+
+      <div class="job" id="job" hidden>
+        <div class="job-head">
+          <span class="job-name" id="job-name"></span>
+          <span class="job-state" id="job-state"></span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+
+        <div class="img-controls" id="img-controls" hidden>
+          <div class="seg" id="img-mode" role="radiogroup" aria-label="Image mode">
+            <button role="radio" data-mode="dct" class="on" aria-checked="true">Image (DCT)</button>
+            <button role="radio" data-mode="lossless">Lossless</button>
+          </div>
+          <label class="quality" id="quality-wrap">
+            <span>Quality</span>
+            <input type="range" id="quality" min="1" max="100" value="75">
+            <output id="quality-val" for="quality">75</output>
+          </label>
+        </div>
+
+        <div class="vid-controls" id="vid-controls" hidden>
+          <div class="ctl-row">
+            <div class="ctl">
+            <span class="opt-label">Size</span>
+            <div class="seg" id="vid-size" role="radiogroup" aria-label="Output width">
+              <button role="radio" data-size="320">320p</button>
+              <button role="radio" data-size="480" class="on" aria-checked="true">480p</button>
+              <button role="radio" data-size="720">720p</button>
+            </div>
+            </div>
+            <div class="ctl">
+            <span class="opt-label">Frame rate</span>
+            <div class="seg" id="vid-fps" role="radiogroup" aria-label="Frames per second">
+              <button role="radio" data-fps="10">10</button>
+              <button role="radio" data-fps="15" class="on" aria-checked="true">15</button>
+              <button role="radio" data-fps="24">24</button>
+            </div>
+            </div>
+          </div>
+          <div class="ctl-row">
+            <label class="quality">
+              <span>Quality</span>
+              <input type="range" id="vquality" min="1" max="100" value="60">
+              <output id="vquality-val" for="vquality">60</output>
+            </label>
+            <button class="btn primary" id="vid-go">Compress video</button>
+          </div>
+        </div>
+
+        <p class="error" id="error" hidden></p>
+
+        <div class="result" id="result" hidden>
+          <div class="compare" id="compare" hidden>
+            <figure id="fig-orig">
+              <div class="frame"><img id="img-orig" alt="Original image"></div>
+              <figcaption><span>Original</span><span class="muted" id="cap-orig"></span></figcaption>
+            </figure>
+            <figure id="fig-out">
+              <div class="frame">
+                <canvas id="img-out" aria-label="Compressed image preview"></canvas>
+                <img id="img-restored" alt="Restored image" hidden>
+              </div>
+              <figcaption><span id="cap-out-label">CompressX</span><span class="muted" id="cap-out"></span></figcaption>
+            </figure>
+          </div>
+
+          <div class="compare" id="vcompare" hidden>
+            <figure id="vfig-orig">
+              <div class="frame"><video id="vid-orig" muted playsinline controls preload="metadata"></video></div>
+              <figcaption><span>Original</span><span class="muted" id="vcap-orig"></span></figcaption>
+            </figure>
+            <figure>
+              <div class="frame"><canvas id="vid-out" aria-label="Compressed video player"></canvas></div>
+              <figcaption><span id="vcap-out-label">CompressX</span><span class="muted" id="vcap-out"></span></figcaption>
+            </figure>
+          </div>
+          <div class="player" id="player" hidden>
+            <button class="btn" id="play">Play</button>
+            <span class="muted" id="player-pos">Frame 0 / 0</span>
+            <button class="btn" id="export-webm" title="Plays the video once and records it as a WebM file">Export WebM</button>
+          </div>
+
+          <dl class="stats" id="stats"></dl>
+          <dl class="stats stats-sub" id="stats-sub" hidden></dl>
+          <p class="note" id="note" hidden></p>
+
+          <div class="freq" id="freq">
+            <div class="freq-head">
+              <span>Byte frequency</span>
+              <span class="muted" id="freq-info"></span>
+            </div>
+            <canvas id="freq-chart" height="80" aria-label="Byte frequency chart"></canvas>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="download">Download</button>
+            <button class="btn" id="reset">Start over</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transfer -->
+    <section class="view" id="view-transfer" role="tabpanel">
+      <h1>Send files directly.</h1>
+      <p class="lead">Files are compressed and encrypted in your browser, then relayed to the other person. The server only passes along encrypted data it cannot read, and never stores it.</p>
+
+      <div class="tx-grid" id="tx-start">
+        <article class="panel">
+          <h2>Send</h2>
+          <p class="muted">Choose a file. You'll get a code to share.</p>
+          <label class="drop small" id="tx-drop" tabindex="0" role="button" aria-label="Choose a file to send">
+            <input type="file" id="tx-file" hidden>
+            <span class="drop-title">Drop a file here</span>
+            <span class="drop-sub">or click to choose</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="tx-compress" checked>
+            <span>Compress before sending</span>
+          </label>
+        </article>
+        <article class="panel">
+          <h2>Receive</h2>
+          <p class="muted">Enter the 6-character code from the sender.</p>
+          <form class="code-form" id="rx-form" autocomplete="off">
+            <input id="rx-code" minlength="6" maxlength="6" pattern="[A-Za-z0-9]{6}" title="6 letters or digits" placeholder="ABC234" spellcheck="false" aria-label="Room code" required>
+            <button class="btn primary" type="submit">Join</button>
+          </form>
+        </article>
+      </div>
+
+      <div class="job" id="tx-session" hidden>
+        <div class="job-head">
+          <span class="job-name" id="tx-title"></span>
+          <span class="job-state" id="tx-state"></span>
+        </div>
+
+        <div class="code-box" id="tx-code-box" hidden>
+          <div class="code-main">
+            <div class="muted small-label">Room code</div>
+            <div class="code" id="tx-code"></div>
+            <p class="muted code-hint">Share the code, send the link, or let them scan the QR code with their phone camera.</p>
+            <button class="btn" id="tx-copy">Copy link</button>
+          </div>
+          <figure class="qr">
+            <svg id="tx-qr" role="img" aria-label="QR code that opens this room" xmlns="http://www.w3.org/2000/svg"></svg>
+            <figcaption class="muted">Scan to join</figcaption>
+          </figure>
+        </div>
+
+        <div class="secure" id="tx-secure" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          <div>
+            <div><strong>End-to-end encrypted</strong> · security code <span class="secure-code" id="tx-secure-code"></span></div>
+            <div class="muted">Check that both screens show the same code.</div>
+          </div>
+        </div>
+
+        <div class="offer" id="rx-offer" hidden>
+          <div>
+            <div class="muted small-label">Incoming file</div>
+            <div class="offer-name" id="rx-offer-name"></div>
+            <div class="muted" id="rx-offer-size"></div>
+          </div>
+          <div class="offer-actions">
+            <button class="btn primary" id="rx-accept">Accept</button>
+            <button class="btn" id="rx-decline">Decline</button>
+          </div>
+        </div>
+
+        <div class="bar"><div class="bar-fill" id="tx-bar"></div></div>
+        <dl class="stats" id="tx-stats" hidden></dl>
+        <p class="note" id="tx-note" hidden></p>
+        <p class="error" id="tx-error" hidden></p>
+
+        <div class="actions">
+          <button class="btn primary" id="tx-download" hidden>Download</button>
+          <button class="btn" id="tx-another" hidden>Send another file</button>
+          <input type="file" id="tx-another-file" hidden>
+          <button class="btn" id="tx-cancel" hidden>Cancel transfer</button>
+          <button class="btn" id="tx-leave">Leave</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="view" id="view-about" role="tabpanel">
+      <h1>How it works</h1>
+      <p class="lead">CompressX implements its compression algorithms from scratch in JavaScript. No zlib, no pako.</p>
+
+      <div class="cards">
+        <article>
+          <h2>LZ77</h2>
+          <p>Slides a 4&nbsp;KB window over the data and replaces repeated byte sequences with short back-references (length, distance). A 3-byte hash with chains finds candidates fast, and lazy matching checks whether waiting one byte gives a longer match.</p>
+        </article>
+        <article>
+          <h2>Huffman coding</h2>
+          <p>Counts how often each byte appears and builds an optimal prefix code with a min-heap, so common bytes get short codes. Decoding uses a 512-entry lookup table, so most symbols decode in one step.</p>
+        </article>
+        <article>
+          <h2>DCT image compression</h2>
+          <p>Converts pixels to YCbCr, keeps colour at quarter resolution (4:2:0), and transforms each 8&times;8 block into frequencies with the Discrete Cosine Transform. High frequencies the eye barely notices are quantised away, then zigzag and run-length coding pack the zeros.</p>
+        </article>
+        <article>
+          <h2>I/P-frame video</h2>
+          <p>Every 30th frame is a keyframe (I-frame) coded like a still image. The frames in between (P-frames) reuse the previous frame: unchanged 16&times;16 blocks are skipped, moving blocks are found with a motion search and only the leftover difference is DCT-coded.</p>
+        </article>
+        <article>
+          <h2>Image quality (PSNR)</h2>
+          <p>Peak signal-to-noise ratio compares the compressed image with the original. Above 40&nbsp;dB is visually identical, 30&ndash;40&nbsp;dB is good, and below 30&nbsp;dB the loss becomes visible.</p>
+        </article>
+        <article>
+          <h2>The .cx file</h2>
+          <p>Each file stores its original name, type, size and a CRC-32 checksum. Data is split into 1&nbsp;MB blocks; a block that would not shrink is stored as-is, so files never grow noticeably.</p>
+        </article>
+        <article>
+          <h2>Transfer</h2>
+          <p>Sender and receiver meet in a room with a 6-character code. The file is split into 64&nbsp;KB chunks and relayed over a WebSocket. The sender pauses whenever 256&nbsp;KB is waiting in a buffer, and at most 64 chunks may be unacknowledged, so slow receivers never overflow. </p>
+        </article>
+        <article>
+          <h2>End-to-end encryption</h2>
+          <p>Both browsers create fresh ECDH P-256 keys and swap only the public halves. Each derives the same AES-256-GCM key with HKDF, which the server never sees. Every chunk is encrypted with its own IV and tied to its position, so tampering, reordering or replay is detected. Matching 6-digit security codes rule out a man-in-the-middle, and a SHA-256 hash confirms the whole file.</p>
+        </article>
+        <article>
+          <h2>Privacy</h2>
+          <p>Files never leave your device when compressing. Work runs in a Web Worker on a background thread, and buffers move between threads without being copied.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">CompressX · Final year project, BCA (DS &amp; AI), SRMU</footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
